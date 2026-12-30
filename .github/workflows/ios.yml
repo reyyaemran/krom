@@ -1,0 +1,44 @@
+# Builds the iPhone app on a cloud Mac and takes screenshots in the simulator.
+# It never starts by itself. Mac minutes are free on a public repository and limited on a private one.
+# To start it: add the label "build-ios" to the pull request, or use Run workflow once this file is on main.
+name: iPhone build
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'build-ios'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build
+        run: |
+          mkdir -p shots
+          set -o pipefail
+          xcodebuild -project Krom.xcodeproj -scheme Krom -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee shots/build.log | grep -E 'error:|warning:|BUILD' || { tail -40 shots/build.log; exit 1; }
+      - name: Take screenshots
+        run: bash scripts/screenshots.sh
+      - name: Compare with the design
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q pillow numpy
+          .venv/bin/python scripts/compare.py shots >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: krom-screenshots
+          path: shots
+          retention-days: 14
