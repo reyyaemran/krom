@@ -1,0 +1,21 @@
+# Runs on every pull request. Linux only, so it costs little.
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test pay, plan and shift rules
+        run: swift test --package-path Packages/KromRules
+      - name: Check Swift syntax, icons, fonts and colours
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q tree-sitter tree-sitter-swift fonttools
+          .venv/bin/python scripts/check_project.py

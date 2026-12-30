@@ -1,0 +1,13 @@
+.DS_Store
+*.xcodeproj
+Krom/Info.plist
+.build/
+build/
+shots/
+DerivedData/
+# Never commit keys or signing files
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.*
